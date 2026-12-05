@@ -12,6 +12,7 @@ data class ImportedRenderPackage(
     val scenes: List<Scene>,
     val audioUri: Uri,
     val wordSrtText: String,
+    val timelineSrtText: String,
     val settings: ExportSettings,
     val projectName: String
 )
@@ -70,7 +71,7 @@ object RenderPackageImporter {
                 val start = scene.getLong("start_ms")
                 val end = scene.getLong("end_ms")
                 val duration = scene.getLong("duration_ms")
-                require(start == expectedStart && end > start && duration == end - start) { "Scene timeline has a gap, overlap, or invalid duration." }
+                require(start == expectedStart && end > start && duration == end - start && duration <= 300_000L) { "Scene timeline has a gap, overlap, or unsupported duration." }
                 expectedStart = end
                 val imagePath = safePackagePath(packagePrefix, scene.getString("image_file"))
                 require(imagePath == safePackagePath(packagePrefix, image.getString("file"))) { "Scene image path mismatch." }
@@ -93,6 +94,15 @@ object RenderPackageImporter {
             require(validAudio(audioFile, format)) { "Voiceover file signature does not match its declared format." }
 
             val subtitles = request.getJSONObject("subtitles")
+            val timelinePath = safePackagePath(packagePrefix, subtitles.getString("scene_timeline_file"))
+            val manifestTimelinePath = safePackagePath(packagePrefix, manifest.getJSONObject("subtitles").getString("timeline_file"))
+            require(timelinePath == manifestTimelinePath) { "Scene timeline subtitle path mismatch." }
+            val timelineFile = File(root, timelinePath)
+            val timelineSrt = timelineFile.readText(Charsets.UTF_8)
+            val timelineCues = SubtitleEngine.parse(timelineSrt)
+            require(timelineCues.size == sceneArray.length() && timelineCues.first().startMs == 0L &&
+                timelineCues.zipWithNext().all { (first, second) -> first.endMs == second.startMs } &&
+                timelineCues.last().endMs == expectedStart) { "Scene timeline subtitles do not match the render timeline." }
             val wordPath = safePackagePath(packagePrefix, subtitles.getString("word_level_file"))
             val manifestWordPath = safePackagePath(packagePrefix, manifest.getJSONObject("subtitles").getString("word_file"))
             require(wordPath == manifestWordPath) { "Word subtitle path mismatch." }
@@ -111,6 +121,7 @@ object RenderPackageImporter {
                 importedScenes,
                 Uri.fromFile(audioFile),
                 wordSrt,
+                timelineSrt,
                 ExportSettings(
                     resolution = resolution,
                     aspectRatio = aspect,
