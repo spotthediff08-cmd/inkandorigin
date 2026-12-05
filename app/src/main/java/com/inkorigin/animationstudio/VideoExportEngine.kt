@@ -44,7 +44,8 @@ data class ExportSettings(
     val subtitleOutline: Boolean = true,
     val subtitleBackground: Boolean = false,
     val frameRate: Int = 30,
-    val transition: String = "None"
+    val transition: String = "None",
+    val imageFit: String = "cover"
 )
 
 @UnstableApi
@@ -133,7 +134,8 @@ object VideoExportEngine {
         }
         val videoEffects = mutableListOf<androidx.media3.common.Effect>()
         videoEffects += Presentation.createForWidthAndHeight(
-            widthHeight.first, widthHeight.second, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP
+            widthHeight.first, widthHeight.second,
+            if (settings.imageFit == "contain") Presentation.LAYOUT_SCALE_TO_FIT else Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP
         )
         val overlays = mutableListOf<androidx.media3.effect.TextureOverlay>()
         if (settings.transition == "Fade through black" && sceneBoundariesMs.isNotEmpty()) {
