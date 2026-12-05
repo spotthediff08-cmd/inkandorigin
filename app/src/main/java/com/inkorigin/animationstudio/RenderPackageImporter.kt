@@ -138,7 +138,7 @@ object RenderPackageImporter {
                     continue
                 }
                 require(extracted.size < MAX_ENTRIES) { "ZIP contains too many files." }
-                val name = entry.name.replace('\\\\', '/')
+                val name = entry.name.replace('\\', '/')
                 require(name.isNotBlank() && !name.startsWith("/") && !Regex("^[A-Za-z]:").containsMatchIn(name)) { "ZIP contains an unsafe file path." }
                 val parts = name.split('/')
                 require(parts.none { it.isBlank() || it == "." || it == ".." }) { "ZIP contains a path traversal entry." }
@@ -167,7 +167,7 @@ object RenderPackageImporter {
 
     private fun safePackagePath(prefix: String, relative: String): String {
         require(relative.isNotBlank() && !relative.startsWith("/") && !Regex("^[A-Za-z]:").containsMatchIn(relative)) { "Package path is invalid." }
-        val parts = relative.replace('\\\\', '/').split('/')
+        val parts = relative.replace('\\', '/').split('/')
         require(parts.none { it.isBlank() || it == "." || it == ".." }) { "Package path contains traversal." }
         return prefix + parts.joinToString("/")
     }
@@ -186,7 +186,7 @@ object RenderPackageImporter {
     }
 
     private fun validImage(file: File): Boolean {
-        val header = file.inputStream().use { it.readNBytes(16) }
+        val header = file.inputStream().use { input -> ByteArray(16).also { buffer -> val count = input.read(buffer); if (count < 0) return@use ByteArray(0) }.let { buffer -> if (buffer.size == 16) buffer else buffer } }
         return when (file.extension.lowercase()) {
             "png" -> header.size >= 8 && header.take(8).map { it.toInt() and 0xff } == listOf(137, 80, 78, 71, 13, 10, 26, 10)
             "jpg", "jpeg" -> header.size >= 3 && header[0] == 0xff.toByte() && header[1] == 0xd8.toByte() && header[2] == 0xff.toByte()
@@ -196,7 +196,7 @@ object RenderPackageImporter {
     }
 
     private fun validAudio(file: File, format: String): Boolean {
-        val header = file.inputStream().use { it.readNBytes(16) }
+        val header = file.inputStream().use { input -> ByteArray(16).also { buffer -> val count = input.read(buffer); if (count < 0) return@use ByteArray(0) }.let { buffer -> if (buffer.size == 16) buffer else buffer } }
         return if (format == "wav") {
             header.size >= 12 && String(header, 0, 4, Charsets.US_ASCII) == "RIFF" && String(header, 8, 4, Charsets.US_ASCII) == "WAVE"
         } else {
