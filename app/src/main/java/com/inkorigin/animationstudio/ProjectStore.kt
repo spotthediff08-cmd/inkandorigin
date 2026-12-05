@@ -15,7 +15,7 @@ data class LoadedProject(
     val id: String, val name: String, val scenes: List<Scene>, val audio: Uri?, val srtText: String, val wordSrtText: String,
     val resolution: String, val aspectRatio: String, val globalMotion: String,
     val subtitleFontSize: Int, val subtitleColor: String, val subtitlePosition: String,
-    val subtitleOutline: Boolean, val subtitleBackground: Boolean, val frameRate: Int, val transition: String
+    val subtitleOutline: Boolean, val subtitleBackground: Boolean, val frameRate: Int, val transition: String, val imageFit: String
 )
 
 object ProjectStore {
@@ -66,7 +66,7 @@ object ProjectStore {
     fun save(
         context: Context, id: String, name: String, scenes: List<Scene>, audio: Uri?, srtText: String, wordSrtText: String,
         resolution: String, aspectRatio: String, globalMotion: String, subtitleFontSize: Int,
-        subtitleColor: String, subtitlePosition: String, subtitleOutline: Boolean, subtitleBackground: Boolean, frameRate: Int, transition: String
+        subtitleColor: String, subtitlePosition: String, subtitleOutline: Boolean, subtitleBackground: Boolean, frameRate: Int, transition: String, imageFit: String = "cover"
     ) {
         val safeId = safeProjectId(id)
         val folder = File(root(context), safeId).apply { mkdirs() }
@@ -90,7 +90,7 @@ object ProjectStore {
             .put("scenes", sceneArray).put("audioPath", audioTarget?.absolutePath ?: JSONObject.NULL)
             .put("srtText", srtText).put("wordSrtText", wordSrtText).put("resolution", resolution).put("aspectRatio", aspectRatio).put("globalMotion", globalMotion)
             .put("subtitleFontSize", subtitleFontSize).put("subtitleColor", subtitleColor).put("subtitlePosition", subtitlePosition)
-             .put("subtitleOutline", subtitleOutline).put("subtitleBackground", subtitleBackground).put("frameRate", frameRate).put("transition", transition)
+              .put("subtitleOutline", subtitleOutline).put("subtitleBackground", subtitleBackground).put("frameRate", frameRate).put("transition", transition).put("imageFit", imageFit)
         val projectFile = File(folder, "project.json")
         val temporaryProjectFile = File(folder, "project.json.tmp")
         temporaryProjectFile.writeText(json.toString())
@@ -120,7 +120,7 @@ object ProjectStore {
             if (audioPath.isNotBlank() && File(audioPath).isFile) Uri.fromFile(File(audioPath)) else null,
             json.optString("srtText", ""), json.optString("wordSrtText", ""), json.optString("resolution", "1080p"), json.optString("aspectRatio", "16:9"), json.optString("globalMotion", "Cinematic"),
             migratedSubtitleFontSize, json.optString("subtitleColor", "White"), json.optString("subtitlePosition", "Bottom"),
-            json.optBoolean("subtitleOutline", true), json.optBoolean("subtitleBackground", false), json.optInt("frameRate", 30), json.optString("transition", "Fade through black"))
+            json.optBoolean("subtitleOutline", true), json.optBoolean("subtitleBackground", false), json.optInt("frameRate", 30), json.optString("transition", "Fade through black"), json.optString("imageFit", "cover"))
     }
 
     @Synchronized
