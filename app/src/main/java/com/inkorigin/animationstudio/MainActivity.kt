@@ -192,11 +192,12 @@ fun StudioApp() {
         val backgroundSnapshot = subtitleBackground
         val frameRateSnapshot = frameRate
         val transitionSnapshot = transition
+        val imageFitSnapshot = imageFit
 
         withContext(Dispatchers.IO) {
             ProjectStore.save(context, id, name, sceneSnapshot, audioSnapshot, timelineSrtSnapshot, wordSrtSnapshot,
                 resolutionSnapshot, aspectRatioSnapshot, motionSnapshot, fontSizeSnapshot, colorSnapshot,
-                positionSnapshot, outlineSnapshot, backgroundSnapshot, frameRateSnapshot, transitionSnapshot)
+                positionSnapshot, outlineSnapshot, backgroundSnapshot, frameRateSnapshot, transitionSnapshot, imageFitSnapshot)
         }
     }
 
@@ -223,6 +224,7 @@ fun StudioApp() {
             resolution = "1080p"
             globalMotion = "Cinematic"
             aspectRatio = "16:9"
+            imageFit = "cover"
             frameRate = 30
             transition = "None"
             subtitleFontSize = 64
@@ -260,6 +262,7 @@ fun StudioApp() {
                 wordSrtName = if (loaded.wordSrtText.isNotBlank()) "Word-level SRT saved" else "No word-level SRT selected"
                 resolution = loaded.resolution
                 aspectRatio = if (loaded.aspectRatio == "9:16") "9:16" else "16:9"
+                imageFit = loaded.imageFit
                 globalMotion = loaded.globalMotion
                 subtitleFontSize = loaded.subtitleFontSize
                 subtitleColor = loaded.subtitleColor
@@ -280,11 +283,11 @@ fun StudioApp() {
             delay(500)
         }
     }
-    LaunchedEffect(projectId, projectName, scenes, audio, srtText, wordSrtText, resolution, aspectRatio, globalMotion, subtitleFontSize, subtitleColor, subtitlePosition, subtitleOutline, subtitleBackground, frameRate, transition) {
+    LaunchedEffect(projectId, projectName, scenes, audio, srtText, wordSrtText, resolution, aspectRatio, globalMotion, subtitleFontSize, subtitleColor, subtitlePosition, subtitleOutline, subtitleBackground, frameRate, transition, imageFit) {
         delay(900)
         runCatching {
             withContext(Dispatchers.IO) {
-                ProjectStore.save(context, projectId, projectName, scenes, audio, srtText, wordSrtText, resolution, aspectRatio, globalMotion, subtitleFontSize, subtitleColor, subtitlePosition, subtitleOutline, subtitleBackground, frameRate, transition)
+                ProjectStore.save(context, projectId, projectName, scenes, audio, srtText, wordSrtText, resolution, aspectRatio, globalMotion, subtitleFontSize, subtitleColor, subtitlePosition, subtitleOutline, subtitleBackground, frameRate, transition, imageFit)
                 ProjectStore.markOpened(context, projectId)
             }
             lastProjectId = projectId
