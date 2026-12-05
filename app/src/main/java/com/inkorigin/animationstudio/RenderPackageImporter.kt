@@ -185,8 +185,21 @@ object RenderPackageImporter {
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
+    private fun readHeader(file: File): ByteArray {
+        return file.inputStream().use { input ->
+            val buffer = ByteArray(16)
+            var offset = 0
+            while (offset < buffer.size) {
+                val count = input.read(buffer, offset, buffer.size - offset)
+                if (count < 0) break
+                offset += count
+            }
+            buffer.copyOf(offset)
+        }
+    }
+
     private fun validImage(file: File): Boolean {
-        val header = file.inputStream().use { input -> ByteArray(16).also { buffer -> val count = input.read(buffer); if (count < 0) return@use ByteArray(0) }.let { buffer -> if (buffer.size == 16) buffer else buffer } }
+        val header = readHeader(file)
         return when (file.extension.lowercase()) {
             "png" -> header.size >= 8 && header.take(8).map { it.toInt() and 0xff } == listOf(137, 80, 78, 71, 13, 10, 26, 10)
             "jpg", "jpeg" -> header.size >= 3 && header[0] == 0xff.toByte() && header[1] == 0xd8.toByte() && header[2] == 0xff.toByte()
@@ -196,7 +209,7 @@ object RenderPackageImporter {
     }
 
     private fun validAudio(file: File, format: String): Boolean {
-        val header = file.inputStream().use { input -> ByteArray(16).also { buffer -> val count = input.read(buffer); if (count < 0) return@use ByteArray(0) }.let { buffer -> if (buffer.size == 16) buffer else buffer } }
+        val header = readHeader(file)
         return if (format == "wav") {
             header.size >= 12 && String(header, 0, 4, Charsets.US_ASCII) == "RIFF" && String(header, 8, 4, Charsets.US_ASCII) == "WAVE"
         } else {
